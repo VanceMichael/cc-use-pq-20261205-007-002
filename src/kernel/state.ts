@@ -58,6 +58,8 @@ export interface Session {
   minimumAge: number;
   version: number;
   closedReason: string | null;
+  relocationId: string | null;
+  relocatedAt: number | null;
 }
 
 export interface Pass {
@@ -173,6 +175,73 @@ export interface Scan {
   firstScan: string | null;
 }
 
+export type RelocationStatus = "preview" | "confirmed" | "abandoned";
+export type RelocationLineKind = "order" | "hold";
+export type RelocationLineStatus =
+  | "allocated"   // 已确认订单：已按新厅座位改写票座
+  | "choice"      // 已确认订单：需观众在剩余合适位置中明确选择或退款
+  | "chosen"      // 观众已完成选座
+  | "offered"     // 未付款预留：已给出新厅实际座位，待购票人确认支付
+  | "accepted"    // 未付款预留：购票人已查看并接受新厅实际座位
+  | "dropped"     // 未付款预留：新厅无法安排，预留已释放
+  | "refunded";   // 换厅后按原支付退款
+
+export interface RelocationOption {
+  seats: string[];
+  role: "pair" | "regular" | "mixed";
+}
+
+export interface RelocationLine {
+  key: string;
+  kind: RelocationLineKind;
+  ref: string;
+  customer: string;
+  quantity: number;
+  needsAccessible: boolean;
+  oldSeats: string[];
+  seats: string[];
+  status: RelocationLineStatus;
+  options: RelocationOption[];
+  unitPrice: number;
+  discount: number;
+  payable: number;
+  ticketIds: string[];
+  reason: string | null;
+  decidedAt: number | null;
+}
+
+export interface RelocationCheck {
+  code: string;
+  ok: boolean;
+  message: string;
+  details?: unknown;
+}
+
+export interface RelocationEvent {
+  at: number;
+  revision: number;
+  kind: "created" | "refreshed" | "confirmed" | "chosen" | "refunded" | "stale";
+  message: string;
+}
+
+export interface Relocation {
+  id: string;
+  session: string;
+  fromScreen: string;
+  toScreen: string;
+  status: RelocationStatus;
+  revision: number;
+  createdAt: number;
+  updatedAt: number;
+  confirmedAt: number | null;
+  actor: string;
+  fingerprint: string;
+  lines: RelocationLine[];
+  checks: RelocationCheck[];
+  conflicts: { blackouts: string[]; sessions: string[] };
+  events: RelocationEvent[];
+}
+
 export interface State {
   formatVersion: number;
   revision: number;
@@ -194,6 +263,7 @@ export interface State {
   copies: Copy[];
   deliveries: Delivery[];
   assignments: Assignment[];
+  relocations: Relocation[];
 }
 
 export function newState(): State {
@@ -218,5 +288,6 @@ export function newState(): State {
     copies: [],
     deliveries: [],
     assignments: [],
+    relocations: [],
   };
 }

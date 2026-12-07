@@ -20,10 +20,12 @@ const principals = {
   finance:["finance-desk","finance"],
   north:["north-site","venue"],
   south:["south-site","venue"],
+  partner:["partner-site","venue"],
   alice:["alice","customer"],
   bob:["bob","customer"],
   carol:["carol","customer"],
   dai:["dai","customer"],
+  erin:["erin","customer"],
 } as const;
 
 export type Principal=keyof typeof principals;
@@ -133,6 +135,39 @@ export async function southRoom(office: Office) {
     id:"south-room",city:"sanya",site:"south-site",title:"三亚室外点",kind:"outdoor",standing:3,turnover:20,seats:[],
   });
 }
+
+// 海口同城合作影院：厅图与旧厅完全不同，含一组相邻无障碍/陪同位和若干普通连座。
+export const partnerSeats = [
+  {id:"D1",kind:"accessible",row:"D",column:1,pair:"D2"},
+  {id:"D2",kind:"companion",row:"D",column:2,pair:"D1"},
+  {id:"D3",kind:"regular",row:"D",column:3},
+  {id:"D4",kind:"regular",row:"D",column:4},
+  {id:"D5",kind:"regular",row:"D",column:5},
+  {id:"D6",kind:"regular",row:"D",column:6},
+  {id:"E1",kind:"regular",row:"E",column:1},
+  {id:"E2",kind:"regular",row:"E",column:2},
+  {id:"E3",kind:"regular",row:"E",column:3},
+  {id:"E4",kind:"regular",row:"E",column:4},
+  {id:"E5",kind:"regular",row:"E",column:5},
+  {id:"E6",kind:"regular",row:"E",column:6},
+];
+
+export async function partnerRoom(office: Office, overrides: Document = {}) {
+  await office.apply("/program/screens","program",{
+    id:"partner-room",city:"haikou",site:"partner-site",title:"海口合作影院",
+    kind:"indoor",standing:0,turnover:10,seats:partnerSeats,
+    ...overrides,
+  });
+}
+
+export const pairlessSeats = [
+  {id:"C1",kind:"regular",row:"C",column:1},
+  {id:"C2",kind:"regular",row:"C",column:2},
+  {id:"C3",kind:"regular",row:"C",column:3},
+  {id:"C4",kind:"regular",row:"C",column:4},
+  {id:"C5",kind:"regular",row:"C",column:5},
+  {id:"C6",kind:"regular",row:"C",column:6},
+];
 
 export async function catalogue(office: Office) {
   await northRoom(office);

@@ -55,7 +55,9 @@ export class FestivalStore {
     if (!snapshot) {
       throw new Error("缺少有效状态快照");
     }
-    return JSON.parse(String(snapshot.json)) as State;
+    const state = JSON.parse(String(snapshot.json)) as State;
+    state.relocations ??= [];
+    return state;
   }
 
   write(context: Context, apply: (state: State) => CommandResult) {

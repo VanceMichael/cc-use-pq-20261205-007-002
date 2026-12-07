@@ -104,6 +104,7 @@ export function draft(s: State, input: unknown): Session {
     id:number,film:film.id,screen:venue.id,audience,format:select(data.format,FORMATS,"版本"),
     start,end:start+film.minutes*MINUTE,saleStart:sale.start,saleEnd:sale.end,price,
     status:"draft",grant:null,minimumAge:0,version:1,closedReason:null,
+    relocationId:null,relocatedAt:null,
   };
   s.sessions.push(show);
   return show;

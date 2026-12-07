@@ -19,6 +19,14 @@ export function scanTicket(s: State,input: unknown,site: string) {
   if(ticket.session!==show.id || ticket.status==="void") {
     blocked("wrong_ticket","票不适用于该场或已经作废");
   }
+  if(venue.kind==="indoor" && ticket.seat && !venue.seats.some(seat=>seat.id===ticket.seat)) {
+    blocked("ticket_seat_not_in_hall","票座不属于当前厅图，请先在新厅完成选座");
+  }
+  const pendingChoice=s.relocations.some(plan=>plan.status==="confirmed" &&
+    plan.lines.some(line=>line.kind==="order" && line.ref===ticket.order && line.status==="choice"));
+  if(pendingChoice) {
+    blocked("relocation_choice_pending","换厅座位尚待观众明确选择，完成选座后才能入场");
+  }
   const key=id(body.id,"核票凭据");
   if(s.scans.some(x=>x.id===key)) {
     blocked("scan_key","核票凭据编号重复");

@@ -4,6 +4,7 @@ import { effectiveHold } from "../booking/inventory.js";
 import { get } from "../kernel/validation.js";
 import { grantUsage } from "../program/licensing.js";
 import { statementDetail } from "./ledger.js";
+import { legacyRelocationSeat, sessionVenueSites } from "../relocation/relocation.js";
 
 interface Anomaly {
   subject: string;
@@ -41,7 +42,12 @@ function seatingAudit(s: State,when: number,issues: Anomaly[]) {
         put(issues,show.id,"座位重复",1,selected.filter(x=>x===seat).length);
       }
       for(const seat of new Set(selected)) {
-        if(!screen.seats.some(x=>x.id===seat)) {
+        if(screen.seats.some(x=>x.id===seat)) {
+          continue;
+        }
+        const retainedByChoice = tickets.some(ticket =>
+          (ticket.seat??"未分配")===seat && legacyRelocationSeat(s,show.id,ticket.order,ticket.seat));
+        if(!retainedByChoice) {
           put(issues,show.id,"座位不在厅图",true,seat);
         }
       }
@@ -72,8 +78,11 @@ function ordersAudit(s: State,issues: Anomaly[]) {
         put(issues,ticket.id,"退款票状态","void",ticket.status);
       }
     }
+    const venueSites=sessionVenueSites(s,order.session);
     for(const row of rows) {
-      put(issues,order.id,"财务归属",screenById(s,screening(s,row.session).screen).site,row.site);
+      if(!venueSites.includes(row.site)) {
+        put(issues,order.id,"财务归属",venueSites,row.site);
+      }
     }
   }
 }

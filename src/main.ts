@@ -22,6 +22,16 @@ import { planningDesk } from "./program/planning.js";
 import { addFilm, addGrant, revokeGrant } from "./program/licensing.js";
 import { assignCopy, cueCheck, inspectCopy, materialStatus, receiveCopy, registerCopy, returnCopies, sendCopy } from "./program/materials.js";
 import { rightsReport, screenReadiness } from "./program/readiness.js";
+import {
+  acceptRelocationHold,
+  chooseRelocationSeats,
+  confirmRelocation,
+  createRelocation,
+  customerRelocationView,
+  readRelocation,
+  refreshRelocation,
+  refundRelocationOrder,
+} from "./relocation/relocation.js";
 
 interface Command {
   roles: Role[];
@@ -49,6 +59,24 @@ const commandMap = new Map<string, Command>(Object.entries({
   "/program/draft": command(program,"id",draft),
   "/program/publish": command(program,"id",(s,b,_,at)=>publish(s,onlyId(b),at)),
   "/program/cancel": command(program,"id",(s,b)=>cancelShowing(s,b)),
+  "/program/relocations": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocation": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocate": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/moves": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/move": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocation/preview": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocations/preview": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocation-preview": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/hall-change": command(program,"id",(s,b,a,at)=>createRelocation(s,b,a,at)),
+  "/program/relocation/confirm": command(program,"id",(s,b,a,at)=>confirmRelocation(s,b,a,at)),
+  "/program/relocations/confirm": command(program,"id",(s,b,a,at)=>confirmRelocation(s,b,a,at)),
+  "/program/relocation-confirm": command(program,"id",(s,b,a,at)=>confirmRelocation(s,b,a,at)),
+  "/program/move/confirm": command(program,"id",(s,b,a,at)=>confirmRelocation(s,b,a,at)),
+  "/program/hall-change/confirm": command(program,"id",(s,b,a,at)=>confirmRelocation(s,b,a,at)),
+  "/program/relocation/refresh": command(program,"id",(s,b,_,at)=>refreshRelocation(s,b,at)),
+  "/program/relocations/refresh": command(program,"id",(s,b,_,at)=>refreshRelocation(s,b,at)),
+  "/program/relocation-refresh": command(program,"id",(s,b,_,at)=>refreshRelocation(s,b,at)),
+  "/program/move/refresh": command(program,"id",(s,b,_,at)=>refreshRelocation(s,b,at)),
   "/program/customers": command(program,"id",addCustomer),
   "/program/passes": command(program,"id",addPass),
   "/program/suspend-pass": command(program,"id",(s,b,_,at)=>suspendPass(s,onlyId(b),at)),
@@ -76,6 +104,23 @@ const commandMap = new Map<string, Command>(Object.entries({
   "/self/release": command(customer,"id",(s,b,a,at)=>releaseHold(s,onlyId(b),a.id,at)),
   "/self/order": command(customer,"id",(s,b,a)=>confirm(s,b,a.id)),
   "/self/refund": command(customer,"id",(s,b,a)=>customerRefund(s,b,a.id)),
+  "/self/relocation/choose": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocations/choose": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocation-choose": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocation/select": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocations/select": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocation-select": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/move/choose": command(customer,"id",(s,b,a,at)=>chooseRelocationSeats(s,b,a.id,at)),
+  "/self/relocation/refund": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/relocations/refund": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/relocation-refund": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/relocation/cancel": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/relocations/cancel": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/move/refund": command(customer,"id",(s,b,a,at)=>refundRelocationOrder(s,b,a.id,at)),
+  "/self/relocation/accept": command(customer,"id",(s,b,a,at)=>acceptRelocationHold(s,b,a.id,at)),
+  "/self/relocations/accept": command(customer,"id",(s,b,a,at)=>acceptRelocationHold(s,b,a.id,at)),
+  "/self/relocation-accept": command(customer,"id",(s,b,a,at)=>acceptRelocationHold(s,b,a.id,at)),
+  "/self/move/accept": command(customer,"id",(s,b,a,at)=>acceptRelocationHold(s,b,a.id,at)),
   "/self/wait": command(customer,"session",(s,b,a)=>joinQueue(s,b,a.id)),
   "/self/withdraw": command(customer,"id",(s,b,a,at)=>withdraw(s,onlyId(b),a.id,at)),
   "/finance/statement": command(finance,"id",(s,b,_,at)=>{
@@ -198,6 +243,23 @@ function staffRead(path: string,a: Operator,s: State,query: URLSearchParams,now:
     case "/program/history":
       requireRole(a,["program","finance"]);
       return store.activity(queryId(query,"subject"),queryAfter(query),queryLimit(query));
+    case "/program/relocation":
+    case "/program/relocations":
+    case "/program/relocation-plan":
+    case "/program/relocation-plans":
+    case "/program/move":
+    case "/program/moves":
+    case "/program/hall-change":
+      requireRole(a,program);
+      return readRelocation(s,queryId(query,"id"),now);
+    case "/self/relocation":
+    case "/self/relocations":
+    case "/self/relocation-plan":
+    case "/self/move":
+    case "/self/moves":
+    case "/self/hall-change":
+      requireRole(a,customer);
+      return customerRelocationView(s,a.id,now);
     default:
       absent("接口");
   }
